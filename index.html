@@ -943,14 +943,26 @@ function setBars() {
   } catch(e) {}
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBars); } catch(e) {}
+// Each choice gets a ticket; a photo that finishes loading after a newer choice is ignored.
+let bgTicket = 0;
 function applyBg(b, instant) {
+  const tk = ++bgTicket;
   applyPal(b);
   document.body.classList.toggle('has-bg', !!b);
   if (!b) { bgEl.classList.remove('on'); barImg = null; setBars(); return; }
   const src = srcFor(b);
-  const show = () => { bgEl.style.backgroundImage = `url("${src}")`; requestAnimationFrame(() => bgEl.classList.add('on')); };
+  const show = () => {
+    if (tk !== bgTicket) return;
+    bgEl.style.backgroundImage = `url("${src}")`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (tk === bgTicket) bgEl.classList.add('on'); }));
+  };
   const img = new Image();
-  img.onload = () => { barImg = img; setBars(); if (instant || !bgEl.classList.contains('on')) show(); else { bgEl.classList.remove('on'); setTimeout(show, 450); } };
+  img.onload = () => {
+    if (tk !== bgTicket) return;
+    barImg = img; setBars();
+    if (instant || !bgEl.classList.contains('on')) show();
+    else { bgEl.classList.remove('on'); setTimeout(show, 450); }
+  };
   img.src = src;
 }
 function choose(b) {
