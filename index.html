@@ -129,7 +129,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
 .count.tick{opacity:0;transform:translateY(-6px)}
 #list{transition:opacity .3s ease}
 #list.fade{opacity:0}
-.ar{font-family:Amiri,serif;font-size:var(--arS,25px);line-height:1.9;direction:rtl;text-align:right;margin:0 0 10px;white-space:pre-line}
+.ar{font-family:Amiri,serif;font-size:var(--arS,20px);line-height:1.9;direction:rtl;text-align:right;margin:0 0 10px;white-space:pre-line}
 .ar.mid{text-align:center;line-height:2.1}
 .tr{font-style:italic;color:var(--ink);opacity:.85;font-size:var(--enS,15px);margin:0 0 10px;white-space:pre-line}
 .sec{color:var(--on);font-size:18px;font-weight:500;line-height:1.3;margin:26px 4px 12px;overflow:hidden}
@@ -197,7 +197,7 @@ body.settings #top,body.editing #top{opacity:0;pointer-events:none}
   <div class="sz">
     <label for="arSize"><span data-t="arSize">Arabic text size</span><output id="arOut"></output></label>
     <p class="pv a" id="arPv">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</p>
-    <input type="range" id="arSize" min="18" max="40" step="1" value="25" aria-label="Arabic text size">
+    <input type="range" id="arSize" min="16" max="40" step="1" value="20" aria-label="Arabic text size">
   </div>
   <div class="sz">
     <label for="enSize"><span data-t="enSize">English text size</span><output id="enOut"></output></label>
@@ -1022,13 +1022,13 @@ fileIn.addEventListener('change', () => {
 applyBg(bgChoice, true);
 
 // Text sizes (Arabic and English separately)
-const sizes = { ar: 25, en: 15 };
+const sizes = { ar: 20, en: 15 };
 try { const z = JSON.parse(localStorage.getItem('duaSizes')); if (z) Object.assign(sizes, z); } catch(e) {}
 function applySizes() {
   const r = document.documentElement.style;
   r.setProperty('--arS', sizes.ar + 'px'); r.setProperty('--enS', sizes.en + 'px');
   $('arSize').value = sizes.ar; $('enSize').value = sizes.en;
-  $('arOut').textContent = sizes.ar === 25 ? t('default') : num(sizes.ar);
+  $('arOut').textContent = sizes.ar === 20 ? t('default') : num(sizes.ar);
   $('enOut').textContent = sizes.en === 15 ? t('default') : num(sizes.en);
   $('arPv').style.fontSize = sizes.ar + 'px'; $('enPv').style.fontSize = sizes.en + 'px';
 }
@@ -1122,7 +1122,7 @@ $('reset').addEventListener('click', e => {
   showTr = false; showRef = false; showEn = true; sw.setAttribute('aria-checked', false); rs.setAttribute('aria-checked', false); $('enSwitch').setAttribute('aria-checked', true);
   mode = 'auto'; applyMode();
   keepOn = true; buzz = true; syncRec(); wake();
-  sizes.ar = 25; sizes.en = 15; applySizes();
+  sizes.ar = 20; sizes.en = 15; applySizes();
   choose('');
   setTimeout(() => switchTo(tab), 250);
 });
