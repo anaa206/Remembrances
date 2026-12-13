@@ -8,6 +8,10 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f4c5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duas">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#0f4c5c,#082a33);--card:light-dark(#fffaf2,#123a44);--ink:light-dark(#1d2a2e,#eef4f2);--soft:light-dark(#5b6b6f,#a9bcbc);--on:#fffaf2;--acc:#c9ab72;--accInk:#2b2112;--line:color-mix(in srgb,var(--ink) 13%,transparent);transition:background-color .8s}
@@ -914,14 +918,38 @@ function applyPal(b) {
   r.setProperty('--card', `light-dark(${p[0]},${p[1]})`);
   r.setProperty('--acc', p[2]); r.setProperty('--accInk', p[3]); r.setProperty('--bg', p[4]);
 }
+// Phone bars (status bar / navigation bar) take their colour from the background:
+// the top of the photo (with the same gentle shade the app puts over it), or teal for the plain theme.
+let barImg = null;
+function isNight() {
+  let m = 'auto'; try { m = mode; } catch(e) {}
+  return m === 'night' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function setBars() {
+  const meta = document.querySelector('meta[name=theme-color]'); if (!meta) return;
+  const night = isNight();
+  if (!bgChoice || !barImg) { meta.content = night ? '#082a33' : '#0f4c5c'; document.documentElement.style.backgroundColor = ''; return; }
+  try {
+    const W = 24, H = 36, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), iw = barImg.naturalWidth, ih = barImg.naturalHeight;
+    const sc = Math.max(innerWidth / iw, innerHeight / ih), sw = innerWidth / sc, sh = innerHeight / sc;
+    g.drawImage(barImg, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+    const avg = (y0, y1, shade) => { const d = g.getImageData(0, y0, W, y1 - y0).data; let r = 0, gg = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
+      return '#' + [r, gg, b].map(v => Math.round(v / n * (1 - shade)).toString(16).padStart(2, '0')).join(''); };
+    meta.content = avg(0, 2, night ? .6 : .42);
+    document.documentElement.style.backgroundColor = avg(H - 2, H, night ? .55 : .28);
+  } catch(e) {}
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBars); } catch(e) {}
 function applyBg(b, instant) {
   applyPal(b);
   document.body.classList.toggle('has-bg', !!b);
-  if (!b) { bgEl.classList.remove('on'); return; }
+  if (!b) { bgEl.classList.remove('on'); barImg = null; setBars(); return; }
   const src = srcFor(b);
   const show = () => { bgEl.style.backgroundImage = `url("${src}")`; requestAnimationFrame(() => bgEl.classList.add('on')); };
   const img = new Image();
-  img.onload = () => { if (instant || !bgEl.classList.contains('on')) show(); else { bgEl.classList.remove('on'); setTimeout(show, 450); } };
+  img.onload = () => { barImg = img; setBars(); if (instant || !bgEl.classList.contains('on')) show(); else { bgEl.classList.remove('on'); setTimeout(show, 450); } };
   img.src = src;
 }
 function choose(b) {
@@ -1070,6 +1098,7 @@ function applyMode() {
   if (mode === 'auto') document.documentElement.removeAttribute('data-mode');
   else document.documentElement.setAttribute('data-mode', mode);
   for (const x of $('mode').children) x.setAttribute('aria-pressed', x.dataset.m === mode);
+  setBars();
 }
 $('mode').addEventListener('click', e => {
   const btn = e.target.closest('button'); if (!btn) return;
