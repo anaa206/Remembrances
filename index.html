@@ -49,8 +49,7 @@ body.has-bg .tabs button:not([aria-pressed=true]){background:rgba(0,0,0,.18);-we
 #bkText{display:block;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:13px/1.4 ui-monospace,Menlo,monospace;resize:none;margin-bottom:8px;word-break:break-all}
 #bkGo{width:100%}
 .bkmsg{color:var(--soft);font-size:13px;margin:0 0 8px}
-#resetDay{margin-top:16px}
-#resetDay.sure,#reset.sure{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:500}
+#reset.sure{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:500}
 .togs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tog{flex:1 1 auto;min-width:max-content;min-height:42px;padding:0 10px;border-radius:999px;border:1.5px solid var(--acc);background:var(--acc);color:var(--accInk);font-size:clamp(12.5px,3.7vw,14px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .4s cubic-bezier(.22,1,.36,1),color .4s,border-color .4s,opacity .4s}
 .tog[aria-checked=false]{background:transparent;border-color:var(--line);color:var(--soft);font-weight:400;opacity:.7}
@@ -217,7 +216,6 @@ body.settings #top,body.editing #top{opacity:0;pointer-events:none}
       <button id="bkGo" class="done2" data-t="bkGo">Restore from this backup</button>
     </div>
   </div>
-  <button id="resetDay" class="reset" data-t="resetDay">Reset today's progress</button>
   <button id="reset" class="reset" data-t="reset">Restore default settings</button>
   <div class="credits">
     <span data-t="credits">Credits</span>
@@ -230,6 +228,10 @@ body.settings #top,body.editing #top{opacity:0;pointer-events:none}
 .addDua{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:6px 0 14px;border:1.5px dashed color-mix(in srgb,var(--on) 45%,transparent);border-radius:20px;background:transparent;color:var(--on);font-size:15px;transition:background-color .4s}
 .addDua:active{background:color-mix(in srgb,var(--on) 12%,transparent)}
 .addDua svg{width:20px;height:20px}
+.restoreList{display:block;margin:4px auto 14px;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:color-mix(in srgb,var(--on) 80%,transparent);font-size:14px;transition:background-color .35s,color .35s}
+.restoreList.sure{background:var(--acc);color:var(--accInk);font-weight:500}
+body.has-bg .restoreList{text-shadow:0 1px 10px rgba(0,0,0,.4)}
+body.has-bg .restoreList.sure{text-shadow:none}
 body.has-bg .addDua{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .edit{color:var(--acc);font-weight:500;padding:6px 4px;margin:-6px -4px}
 .fld{display:block;margin:0 0 14px;font-size:15px}
@@ -634,7 +636,7 @@ const T = {
   bkManual: ['Copy the text below and keep it somewhere safe.', 'انسخ النص أدناه واحفظه في مكان آمن.'],
   bkPaste: ['Paste your backup below.', 'الصق النسخة الاحتياطية أدناه.'],
   bkBad: ["That doesn't look like a backup from this app.", 'لا يبدو هذا نسخة احتياطية من هذا التطبيق.'],
-  resetDay: ["Reset today's progress", 'إعادة ضبط تقدّم اليوم'], resetDaySure: ['Tap again to reset', 'اضغط مرة أخرى لإعادة الضبط'], resetDayDone: ['Progress reset', 'تمت إعادة الضبط'],
+  restoreList: ['Restore List', 'استعادة القائمة'],
   showRef: ['Show references', 'إظهار التخريج'], refDesc: ['Hadith sources from Fortress of the Muslim, under each translation', 'مصادر الأحاديث من «حصن المسلم» تحت كل ذكر'],
   appearance: ['Appearance', 'المظهر'], appDesc: ["Auto follows your phone's setting", '«تلقائي» يتبع إعداد هاتفك'],
   auto: ['Auto', 'تلقائي'], day: ['Day', 'نهاري'], night: ['Night', 'ليلي'],
@@ -704,7 +706,7 @@ function render() {
       ${showTr && d.tr ? `<p class="tr" dir="ltr">${esc(d.tr)}</p>` : ''}
       ${d.en && (showEn || !d.ar) ? `<p class="en${d.ar ? '' : ' solo'}" dir="auto">${esc(lang === 'ar' && d.enAr ? d.enAr : d.en)}</p>` : ''}
       ${showRef && d.ref ? `<p class="ref" dir="ltr">${esc(d.ref)}</p>` : ''}
-    </button>` : ''; }).join('') + `<button class="addDua" id="addDua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${t('addDua')}</button>`;
+    </button>` : ''; }).join('') + `<button class="addDua" id="addDua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${t('addDua')}</button><button class="restoreList" id="restoreList">${t('restoreList')}</button>`;
   progress();
 }
 
@@ -715,8 +717,20 @@ function progress() {
   $('done').style.display = n ? 'none' : 'block';
 }
 
+let rlT;
 $('list').addEventListener('click', e => {
   if (e.target.closest('#addDua')) { openEditor(null); return; }
+  const rl = e.target.closest('#restoreList');
+  if (rl) {
+    if (!rl.classList.contains('sure')) { rl.classList.add('sure'); rl.textContent = t('resetSure'); clearTimeout(rlT); rlT = setTimeout(() => { rl.classList.remove('sure'); rl.textContent = t('restoreList'); }, 3500); return; }
+    clearTimeout(rlT);
+    state.left[tab] = fresh(tab);
+    for (const m of mine) if (m.lists.includes(tab)) delete state.mine[m.id];
+    history = history.filter(h => h.tab !== tab); save();
+    scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    setTimeout(() => switchTo(tab), 250);
+    return;
+  }
   const ed = e.target.closest('[data-edit]'); if (ed) { openEditor(ed.dataset.edit); return; }
   const card = e.target.closest('.card'); if (!card) return;
   const V = view(), i = +card.dataset.i; if (!V[i]) return;
@@ -1019,19 +1033,6 @@ function syncRec() { $('awakeSw').setAttribute('aria-checked', keepOn); $('buzzS
 syncRec();
 $('awakeSw').addEventListener('click', () => { keepOn = !keepOn; syncRec(); try { localStorage.setItem('duaAwake', keepOn ? '1' : '0'); } catch(e) {} keepOn ? wake() : sleepOK(); });
 $('buzzSw').addEventListener('click', () => { buzz = !buzz; syncRec(); try { localStorage.setItem('duaBuzz', buzz ? '1' : '0'); } catch(e) {} if (buzz) tapBuzz(); });
-
-// ===== Reset today's progress (two taps) =====
-let dayT;
-$('resetDay').addEventListener('click', e => {
-  const btn = e.currentTarget;
-  if (!btn.classList.contains('sure')) { btn.classList.add('sure'); btn.textContent = t('resetDaySure'); clearTimeout(dayT); dayT = setTimeout(() => { btn.classList.remove('sure'); btn.textContent = t('resetDay'); }, 3500); return; }
-  clearTimeout(dayT); btn.classList.remove('sure'); btn.textContent = t('resetDayDone');
-  setTimeout(() => { btn.textContent = t('resetDay'); }, 2000);
-  state = { day: today(), left: {}, mine: {} };
-  for (const k in DUAS) state.left[k] = fresh(k);
-  history = []; save();
-  setTimeout(() => switchTo(tab), 250);
-});
 
 // ===== Backup and restore (copy a line of text; paste it back on another phone) =====
 const BK_KEYS = ['duaShowTr', 'duaShowEn', 'duaShowRef', 'duaMode', 'duaSizes', 'duaBg', 'duaBgCustom', 'duaMine', 'duaLang', 'duaAwake', 'duaBuzz'];
