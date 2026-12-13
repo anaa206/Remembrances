@@ -22,10 +22,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </head>
 <body>
 <style>
-#bg{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;opacity:0;transition:opacity .9s cubic-bezier(.22,1,.36,1)}
+html,body{overscroll-behavior:none}
+#bg{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;transform:translateZ(0);background:center/cover no-repeat;opacity:0;transition:opacity .9s cubic-bezier(.22,1,.36,1)}
 #bg::after{content:"";position:absolute;inset:0;background:linear-gradient(light-dark(rgba(0,0,0,.42),rgba(0,0,0,.6)),light-dark(rgba(0,0,0,.14),rgba(0,0,0,.42)) 38%,light-dark(rgba(0,0,0,.28),rgba(0,0,0,.55)))}
 #bg.on{opacity:1}
-body.has-bg .card{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15)}
+body.has-bg .card{background:color-mix(in srgb,var(--card) 77%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15)}
 body.has-bg h1,body.has-bg .note,body.has-bg #done{text-shadow:0 1px 12px rgba(0,0,0,.35)}
 body.has-bg .tabs button:not([aria-pressed=true]){background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .bgrow{border-top:1px solid var(--line);padding:12px 0 4px}
