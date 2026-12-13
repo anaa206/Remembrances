@@ -27,6 +27,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <body>
 <style>
 html,body{overscroll-behavior:none}
+html{background:var(--bg)}
+body.has-bg{background:transparent}
 #bg{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;transform:translateZ(0);background:center/cover no-repeat;opacity:0;transition:opacity .9s cubic-bezier(.22,1,.36,1)}
 #bg::after{content:"";position:absolute;inset:0;background:linear-gradient(light-dark(rgba(0,0,0,.42),rgba(0,0,0,.6)),light-dark(rgba(0,0,0,.14),rgba(0,0,0,.42)) 38%,light-dark(rgba(0,0,0,.28),rgba(0,0,0,.55)))}
 #bg.on{opacity:1}
@@ -928,7 +930,7 @@ function isNight() {
 function setBars() {
   const meta = document.querySelector('meta[name=theme-color]'); if (!meta) return;
   const night = isNight();
-  if (!bgChoice || !barImg) { meta.content = night ? '#082a33' : '#0f4c5c'; document.documentElement.style.backgroundColor = ''; return; }
+  if (!bgChoice || !barImg) { meta.content = night ? '#082a33' : '#0f4c5c'; return; }
   try {
     const W = 24, H = 36, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), iw = barImg.naturalWidth, ih = barImg.naturalHeight;
@@ -938,7 +940,6 @@ function setBars() {
       for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; }
       return '#' + [r, gg, b].map(v => Math.round(v / n * (1 - shade)).toString(16).padStart(2, '0')).join(''); };
     meta.content = avg(0, 2, night ? .6 : .42);
-    document.documentElement.style.backgroundColor = avg(H - 2, H, night ? .55 : .28);
   } catch(e) {}
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', setBars); } catch(e) {}
