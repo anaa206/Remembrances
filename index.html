@@ -142,6 +142,10 @@ body.has-bg .sec{text-shadow:0 1px 12px rgba(0,0,0,.45)}
 .how{color:var(--soft);font-size:14px;line-height:1.5;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--line)}
 .en.solo{border:0;padding-top:0;color:var(--ink);font-size:calc(var(--enS,15px) + 1px)}
 .ref{color:var(--soft);font-size:13px;line-height:1.45;margin:8px 0 0;opacity:.85}
+.vir{color:var(--soft);font-size:calc(var(--enS,15px) - 1.5px);line-height:1.5;margin:10px 0 0;padding-inline-start:10px;border-inline-start:2px solid var(--acc)}
+.vir[dir=rtl]{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;text-align:right;line-height:1.8}
+.togs.four{display:grid;grid-template-columns:1fr 1fr}
+@media (min-width:560px){.togs.four{grid-template-columns:repeat(4,auto)}}
 .en{color:var(--soft);font-size:var(--enS,15px);margin:0;border-top:1px solid var(--line);padding-top:10px;white-space:pre-line}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-size:14px;color:var(--soft)}
 .count{background:var(--acc);color:var(--accInk);font-weight:700;border-radius:999px;padding:3px 12px;font-size:15px}
@@ -185,10 +189,11 @@ body.settings #top,body.editing #top{opacity:0;pointer-events:none}
   </div>
   <div class="edblk togs-blk">
     <span data-t="showOn">Show on cards</span>
-    <div class="togs" role="group" aria-label="Show on cards">
+    <div class="togs four" role="group" aria-label="Show on cards">
       <button class="tog" id="enSwitch" role="switch" aria-checked="true" data-t="chipEn">Translation</button>
       <button class="tog" id="trSwitch" role="switch" aria-checked="false" data-t="chipTr">Transliteration</button>
       <button class="tog" id="refSwitch" role="switch" aria-checked="false" data-t="chipRef">References</button>
+      <button class="tog" id="virSwitch" role="switch" aria-checked="true" data-t="chipVir">Virtues</button>
     </div>
   </div>
   <div class="edblk togs-blk" id="recRow">
@@ -434,7 +439,7 @@ const ENTRIES = [
    en:"O Allah, send blessings and peace upon our Prophet Muhammad."}
 ];
 
-const pick = (d, k) => Object.assign({ n: d.n, times: d.times, center: d.center, ref: d.ref }, d[k] || { ar: d.ar, tr: d.tr, en: d.en });
+const pick = (d, k) => Object.assign({ n: d.n, times: d.times, center: d.center, ref: d.ref, vir: d.vir }, d[k] || { ar: d.ar, tr: d.tr, en: d.en });
 const SLEEP = [
  {
   "h": "Before sleeping"
@@ -604,10 +609,52 @@ const SLEEP = [
   "ref": "Muslim (#2263, 4/1773)."
  }
 ];
+// Virtues (fadl) from Hisn al-Muslim's footnotes. English is a faithful rendering checked against the
+// Fortress of the Muslim (Risala edition) footnotes and the user's PDF; Arabic is the original book's wording.
+const VIR = {
+  75: { en: "Whoever says it in the morning is protected from the jinn until evening, and whoever says it in the evening is protected from them until morning.",
+        ar: "من قالها حين يصبح أُجير من الجن حتى يمسي، ومن قالها حين يمسي أُجير منهم حتى يصبح." },
+  76: { en: "Whoever recites these three surahs three times in the morning and in the evening, they will suffice him against everything.",
+        ar: "من قالها ثلاث مرات حين يصبح وحين يمسي كفته من كل شيء." },
+  79: { en: "Whoever says it with firm conviction in the evening and dies that night will enter Paradise, and the same is true of the morning.",
+        ar: "من قالها موقناً بها حين يمسي، فمات من ليلته دخل الجنة، وكذلك إذا أصبح." },
+  80: { en: "Whoever says it four times in the morning or in the evening, Allah will free him from the Fire.",
+        ar: "من قالها حين يصبح، أو يمسي أربع مرات، أعتقه الله من النار." },
+  81: { en: "Whoever says it in the morning has given thanks for his day, and whoever says it in the evening has given thanks for his night.",
+        ar: "من قالها حين يصبح فقد أدّى شكر يومه، ومن قالها حين يمسي فقد أدّى شكر ليلته." },
+  83: { en: "Whoever says it seven times in the morning and in the evening, Allah will suffice him in whatever concerns him of this world and the Hereafter.",
+        ar: "من قالها حين يصبح وحين يمسي سبع مرات كفاه الله ما أهمّه من أمر الدنيا والآخرة." },
+  86: { en: "Whoever says it three times in the morning and three times in the evening, nothing will harm him.",
+        ar: "من قالها ثلاثاً إذا أصبح، وثلاثاً إذا أمسى لم يضره شيء." },
+  87: { en: "Whoever says it three times in the morning and three times in the evening, it is a right upon Allah to please him on the Day of Resurrection.",
+        ar: "من قالها ثلاثاً حين يصبح وثلاثاً حين يمسي كان حقاً على الله أن يرضيه يوم القيامة." },
+  91: { en: "Whoever says it one hundred times in the morning and in the evening, no one will come on the Day of Resurrection with anything better, except someone who said the same or more.",
+        ar: "من قالها مائة مرة حين يصبح وحين يمسي لم يأت أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد عليه." },
+  92: { en: "Whoever says it ten times in the morning, Allah writes ten good deeds for him, erases ten of his misdeeds, gives him the reward of freeing ten slaves, and protects him from Satan. Whoever says it ten times in the evening gets the same.",
+        ar: "من قالها عشر مرات حين يصبح كتب الله له عشر حسنات، ومحا عنه عشر سيئات، وكان له أجر عتق عشر رقاب، وأجاره من الشيطان، ومن قالها عشراً حين يمسي فله مثل ذلك." },
+  93: { en: "Whoever says it one hundred times in a day has the reward of freeing ten slaves; one hundred good deeds are written for him, one hundred misdeeds are erased, and it protects him from Satan that day until evening.",
+        ar: "من قالها مائة مرة في يوم كانت له عدل عشر رقاب، وكُتبت له مائة حسنة، ومُحيت عنه مائة سيئة، وكانت له حرزاً من الشيطان يومه ذلك حتى يمسي." },
+  97: { en: "Whoever says it three times in the evening will not be harmed by any venomous sting that night.",
+        ar: "من قالها حين يمسي ثلاث مرات لم تضرّه حُمَة تلك الليلة." },
+  98: { en: "The Prophet (peace and blessings be upon him) said: whoever sends blessings upon me ten times in the morning and ten times in the evening will receive my intercession on the Day of Resurrection.",
+        ar: "قال النبي صلى الله عليه وسلم: «من صلّى عليّ حين يصبح عشراً، وحين يمسي عشراً، أدركته شفاعتي يوم القيامة»." }
+};
+ENTRIES.forEach(d => { if (VIR[d.n]) d.vir = VIR[d.n]; });
 // Morning & evening: the three Quls as three separate cards, 3x each. Before sleep they stay together (recited in one go, then wipe).
 const QULS = ENTRIES.find(x => x.n === 76);
 ENTRIES.splice(ENTRIES.indexOf(QULS), 1, ...[0, 1, 2].map(j => Object.assign({}, QULS, { ar: QULS.ar.split('\n\n')[j], tr: QULS.tr.split('\n\n')[j], en: QULS.en.split('\n\n')[j] })));
 const base = n => n === 76 ? QULS : ENTRIES.find(x => x.n === n);
+const SVIR = {
+  100: { en: "Whoever recites it when going to bed, a guardian from Allah will keep watch over him, and no devil will come near him until morning.",
+         ar: "من قرأها إذا أوى إلى فراشه لن يزال عليه من الله حافظ ولا يقربه شيطان حتى يصبح." },
+  101: { en: "Whoever recites these two verses at night, they will be enough for him.",
+         ar: "من قرأهما في ليلة كفتاه." },
+  106: { en: "Saying this when going to bed is better for you than having a servant.",
+         ar: "من قال ذلك عندما يأوي إلى فراشه كان خيراً له من خادم." },
+  111: { en: "The Prophet (peace and blessings be upon him) told the one who says this: if you die that night, you die upon the fitrah (the natural state of Islam).",
+         ar: "قال النبي صلى الله عليه وسلم لمن قالها: «فإن مُتَّ مُتَّ على الفطرة»." }
+};
+{ const seen = {}; SLEEP.forEach(d => { if (!d.h && SVIR[d.n] && !seen[d.n]) { d.vir = SVIR[d.n]; seen[d.n] = 1; } }); }
 const sleepList = SLEEP.map(d => {
   if (d.h) return d;
   const b = d.from ? base(d.from) : null;
@@ -635,7 +682,8 @@ const COUNT = {};
 for (const k in DUAS) { let c = 0; for (const d of DUAS[k]) if (!d.h) d.num = ++c; COUNT[k] = c; }
 let showTr = false;
 try { showTr = localStorage.getItem('duaShowTr') === '1'; } catch(e) {}
-let showRef = false;
+let showRef = false, showVir = true;
+try { showVir = localStorage.getItem('duaShowVir') !== '0'; } catch(e) {}
 try { showRef = localStorage.getItem('duaShowRef') === '1'; } catch(e) {}
 for (const k in DUAS) if (!state.left[k] || state.left[k].length !== DUAS[k].length) state.left[k] = fresh(k);
 const hr = new Date().getHours();
@@ -652,7 +700,7 @@ const T = {
   language: ['Language', 'اللغة'], langDesc: ["For menus and titles. The duas don't change.", 'للقوائم والعناوين، ولا تتغيّر الأذكار.'],
   showTr: ['Show transliteration', 'إظهار النطق بالحروف اللاتينية'], trDesc: ['Arabic written in English letters, under each dua', 'الذكر مكتوبًا بالحروف الإنجليزية تحت كل ذكر'],
   showEn: ['Show translation', 'إظهار الترجمة'], enDesc: ['English meaning under each dua', 'المعنى بالإنجليزية تحت كل ذكر'],
-  showOn: ['Show on cards', 'إظهار في البطاقات'], chipEn: ['Translation', 'الترجمة'], chipTr: ['Transliteration', 'النطق'], chipRef: ['References', 'التخريج'],
+  showOn: ['Show on cards', 'إظهار في البطاقات'], chipEn: ['Translation', 'الترجمة'], chipTr: ['Transliteration', 'النطق'], chipRef: ['References', 'التخريج'], chipVir: ['Virtues', 'الفضل'],
   whileRec: ['While reciting', 'أثناء الذكر'], chipAwake: ['Keep screen on', 'إبقاء الشاشة مضاءة'], chipBuzz: ['Vibrate on tap', 'اهتزاز عند اللمس'],
   backup: ['Backup', 'النسخ الاحتياطي'], backupDesc: ['Your own duas, photo and settings, to move to a new phone', 'أدعيتك وصورتك وإعداداتك، لنقلها إلى هاتف جديد'],
   bkCopy: ['Copy backup', 'نسخ'], bkRestore: ['Restore', 'استعادة'], bkGo: ['Restore from this backup', 'استعادة من هذه النسخة'],
@@ -732,6 +780,7 @@ function render() {
       ${d.ar ? `<p class="ar${d.center ? ' mid' : ''}">${ayah(esc(d.ar))}</p>` : ''}
       ${showTr && d.tr ? `<p class="tr" dir="ltr">${esc(d.tr)}</p>` : ''}
       ${d.en && (showEn || !d.ar) ? `<p class="en${d.ar ? '' : ' solo'}" dir="auto">${esc(lang === 'ar' && d.enAr ? d.enAr : d.en)}</p>` : ''}
+      ${showVir && d.vir ? (lang === 'ar' ? `<p class="vir" dir="rtl">${esc(d.vir.ar)}</p>` : `<p class="vir" dir="ltr">${esc(d.vir.en)}</p>`) : ''}
       ${showRef && d.ref ? `<p class="ref" dir="ltr">${esc(d.ref)}</p>` : ''}
     </button>` : ''; }).join('') + `<button class="addDua" id="addDua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>${t('addDua')}</button><button class="restoreList" id="restoreList">${t('restoreList')}</button>`;
   progress();
@@ -1123,7 +1172,7 @@ $('awakeSw').addEventListener('click', () => { keepOn = !keepOn; syncRec(); try 
 $('buzzSw').addEventListener('click', () => { buzz = !buzz; syncRec(); try { localStorage.setItem('duaBuzz', buzz ? '1' : '0'); } catch(e) {} if (buzz) tapBuzz(); });
 
 // ===== Backup and restore (copy a line of text; paste it back on another phone) =====
-const BK_KEYS = ['duaShowTr', 'duaShowEn', 'duaShowRef', 'duaMode', 'duaSizes', 'duaBg', 'duaBgCustom', 'duaMine', 'duaLang', 'duaAwake', 'duaBuzz'];
+const BK_KEYS = ['duaShowTr', 'duaShowEn', 'duaShowRef', 'duaShowVir', 'duaMode', 'duaSizes', 'duaBg', 'duaBgCustom', 'duaMine', 'duaLang', 'duaAwake', 'duaBuzz'];
 const b64 = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = str => new TextDecoder().decode(Uint8Array.from(atob(str), c => c.charCodeAt(0)));
 function makeBackup() {
@@ -1177,8 +1226,8 @@ $('reset').addEventListener('click', e => {
   }
   clearTimeout(resetT); btn.classList.remove('sure'); btn.textContent = t('resetDone');
   setTimeout(() => { btn.textContent = t('reset'); }, 2000);
-  try { for (const k of ['duaShowTr', 'duaShowEn', 'duaShowRef', 'duaMode', 'duaSizes', 'duaBg', 'duaAwake', 'duaBuzz']) localStorage.removeItem(k); } catch(e) {}
-  showTr = false; showRef = false; showEn = true; sw.setAttribute('aria-checked', false); rs.setAttribute('aria-checked', false); $('enSwitch').setAttribute('aria-checked', true);
+  try { for (const k of ['duaShowTr', 'duaShowEn', 'duaShowRef', 'duaShowVir', 'duaMode', 'duaSizes', 'duaBg', 'duaAwake', 'duaBuzz']) localStorage.removeItem(k); } catch(e) {}
+  showTr = false; showRef = false; showEn = true; showVir = true; $('virSwitch').setAttribute('aria-checked', true); sw.setAttribute('aria-checked', false); rs.setAttribute('aria-checked', false); $('enSwitch').setAttribute('aria-checked', true);
   mode = 'auto'; applyMode();
   keepOn = true; buzz = true; syncRec(); wake();
   sizes.ar = 20; sizes.en = 15; applySizes();
@@ -1205,6 +1254,14 @@ rs.setAttribute('aria-checked', showRef);
 rs.addEventListener('click', () => {
   showRef = !showRef; rs.setAttribute('aria-checked', showRef);
   try { localStorage.setItem('duaShowRef', showRef ? '1' : '0'); } catch(e) {}
+  setTimeout(() => switchTo(tab), 250);
+});
+
+const vs = $('virSwitch');
+vs.setAttribute('aria-checked', showVir);
+vs.addEventListener('click', () => {
+  showVir = !showVir; vs.setAttribute('aria-checked', showVir);
+  try { localStorage.setItem('duaShowVir', showVir ? '1' : '0'); } catch(e) {}
   setTimeout(() => switchTo(tab), 250);
 });
 
