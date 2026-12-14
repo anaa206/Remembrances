@@ -604,7 +604,10 @@ const SLEEP = [
   "ref": "Muslim (#2263, 4/1773)."
  }
 ];
-const base = n => ENTRIES.find(x => x.n === n);
+// Morning & evening: the three Quls as three separate cards, 3x each. Before sleep they stay together (recited in one go, then wipe).
+const QULS = ENTRIES.find(x => x.n === 76);
+ENTRIES.splice(ENTRIES.indexOf(QULS), 1, ...[0, 1, 2].map(j => Object.assign({}, QULS, { ar: QULS.ar.split('\n\n')[j], tr: QULS.tr.split('\n\n')[j], en: QULS.en.split('\n\n')[j] })));
+const base = n => n === 76 ? QULS : ENTRIES.find(x => x.n === n);
 const sleepList = SLEEP.map(d => {
   if (d.h) return d;
   const b = d.from ? base(d.from) : null;
