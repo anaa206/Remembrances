@@ -266,7 +266,6 @@ body.has-bg .addDua{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px)
   .tabs button{min-height:38px}
   main{padding-top:12px}
   #sheet,#ed,#pk{max-height:calc(100dvh - 12px)}
-  #sheet .grab,#ed .grab{display:none}
   .bgs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 }
 </style>
@@ -929,6 +928,32 @@ function updThumb() {
   el.style.background = bgChoice === 'custom' ? `center/cover url(${custom.src})` : bgChoice ? `center/cover url(bg/${bgChoice}-t.jpg)` : 'light-dark(#0f4c5c,#082a33)';
 }
 const openPicker = on => { document.body.classList.toggle('picking', on); $('pk').setAttribute('aria-hidden', !on); };
+// Drag a sheet down to close it (from the top, or anywhere once it is scrolled to the top)
+[['sheet', () => openSheet(false)], ['ed', closeEditor], ['pk', () => openPicker(false)]].forEach(([id, close]) => {
+  const el = $(id); let y0 = 0, t0 = 0, dy = 0, on = false, live = false;
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('input[type=range],textarea')) { on = false; return; }
+    y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; live = false;
+    on = el.scrollTop <= 0 || !!e.target.closest('.grab,.shead');
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!on) return;
+    const d = e.touches[0].clientY - y0;
+    if (!live) { if (d < 6) { if (d < -6) on = false; return; } live = true; el.style.transition = 'none'; }
+    e.preventDefault();
+    dy = Math.max(0, d - 6);
+    el.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const end = () => {
+    if (!live) { on = false; return; }
+    on = live = false;
+    const fast = dy / Math.max(1, performance.now() - t0) > 0.5;
+    el.style.transition = '';
+    if (dy > Math.min(120, el.offsetHeight * 0.25) || (fast && dy > 30)) close();
+    requestAnimationFrame(() => { el.style.transform = ''; });
+  };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+});
 $('bgOpen').addEventListener('click', () => { openPicker(true); const sel = $('bgs').querySelector('[aria-pressed=true]'); $('pk').scrollTop = sel ? Math.max(0, sel.offsetTop - 120) : 0; });
 $('pkDone').addEventListener('click', () => openPicker(false));
 drawPicker();
