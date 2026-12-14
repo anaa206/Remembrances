@@ -71,7 +71,7 @@ body.has-bg .tabs button:not([aria-pressed=true]){background:rgba(0,0,0,.18);-we
 .sz output{color:var(--soft);font-size:14px}
 .sz input{width:100%;height:44px;accent-color:var(--acc);margin:0;background:transparent}
 .sz .pv{margin:2px 0 4px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sz .pv.a{font-family:Amiri,serif;direction:rtl;text-align:right;color:var(--ink);line-height:1.8}
+.sz .pv.a{font-family:Uthmanic,Amiri,serif;direction:rtl;text-align:right;color:var(--ink);line-height:1.8}
 .shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.shead h2{margin:0!important}
 #done2,.done2{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--acc);color:var(--accInk);font-weight:500}
 .seg{display:flex;background:var(--line);border-radius:999px;padding:3px;gap:2px;flex:none}
@@ -101,6 +101,8 @@ body.editing #sheetBg{opacity:1;pointer-events:auto}
 .sw[aria-checked=true]{background:var(--acc)}
 .sw[aria-checked=true]::after{transform:translateX(20px)}
 html[dir=rtl] .sw[aria-checked=true]::after{transform:translateX(-20px)}
+@font-face{font-family:"Uthmanic";src:url("fonts/uthmanic-hafs.woff2") format("woff2");font-display:swap;size-adjust:112%;unicode-range:U+0600-060B,U+060D-061A,U+061C-061E,U+0620-065F,U+066A-06EF,U+06FA-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FD3D,U+FD40-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Uthmanic Ayah";src:url("fonts/uthmanic-hafs.woff2") format("woff2");font-display:swap;size-adjust:112%;unicode-range:U+0660-0669}
 @font-face{font-family:"Royalty Free";src:url("RoyaltyFree.ttf") format("truetype");font-display:swap}
 h1{font-family:"Royalty Free",Outfit,cursive;font-size:clamp(30px,9.4vw,52px);line-height:1.35;margin:0 0 2px;font-weight:400;padding-inline-end:44px;white-space:nowrap}
 html[lang=ar] h1{font-family:"Aref Ruqaa",Amiri,serif;font-weight:700;line-height:1.5}
@@ -131,7 +133,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
 .count.tick{opacity:0;transform:translateY(-6px)}
 #list{transition:opacity .3s ease}
 #list.fade{opacity:0}
-.ar{font-family:Amiri,serif;font-size:var(--arS,20px);line-height:1.9;direction:rtl;text-align:right;margin:0 0 10px;white-space:pre-line}
+.ar{font-family:Uthmanic,Amiri,serif;font-size:var(--arS,20px);line-height:1.9;direction:rtl;text-align:right;margin:0 0 10px;white-space:pre-line}
 .ar.mid{text-align:center;line-height:2.1}
 .tr{font-style:italic;color:var(--ink);opacity:.85;font-size:var(--enS,15px);margin:0 0 10px;white-space:pre-line}
 .sec{color:var(--on);font-size:18px;font-weight:500;line-height:1.3;margin:26px 4px 12px;overflow:hidden}
@@ -245,7 +247,8 @@ body.has-bg .addDua{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px)
 .fld small{color:var(--soft);font-size:13px}
 .fld textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;resize:vertical}
 .fld textarea:focus,.step input:focus{outline:none;border-color:var(--acc)}
-#edAr{font:22px/1.8 Amiri,serif}
+#edAr{font:22px/1.8 Uthmanic,Amiri,serif}
+.vm{font-family:"Uthmanic Ayah",Amiri,serif;margin:0 .12em}
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:22px;line-height:1}
 .step input{width:72px;height:44px;text-align:center;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:16px Outfit,system-ui,sans-serif}
@@ -254,6 +257,18 @@ body.has-bg .addDua{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px)
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:500}
 .edblk{border-top:1px solid var(--line);padding:12px 0}
 .edErr{color:#c4473a;font-size:14px;min-height:0;margin:4px 0 0}
+/* Landscape phones: same app, just a more compact header and taller sheets */
+@media (orientation:landscape) and (max-height:540px){
+  header{padding-top:8px;padding-bottom:2px}
+  h1{font-size:34px;line-height:1.3}
+  #gear{top:6px}
+  .tabs{margin:6px 0 10px}
+  .tabs button{min-height:38px}
+  main{padding-top:12px}
+  #sheet,#ed,#pk{max-height:calc(100dvh - 12px)}
+  #sheet .grab,#ed .grab{display:none}
+  .bgs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+}
 </style>
 <div id="ed" role="dialog" aria-label="Your dua" aria-hidden="true">
   <div class="grab"></div>
@@ -673,6 +688,9 @@ const T = {
 let lang = 'en';
 try { lang = localStorage.getItem('duaLang') === 'ar' ? 'ar' : 'en'; } catch(e) {}
 function t(k, ...a) { const e = T[k]; let v = e ? e[lang === 'ar' ? 1 : 0] : k; a.forEach((x, i) => { v = v.replace('{' + i + '}', x); }); return v; }
+const AD = '٠١٢٣٤٥٦٧٨٩';
+// Verse markers like ﴿١﴾ or (1) after Qur'an text become the mushaf's own round ayah marker
+const ayah = h => h.replace(/[﴾﴿]\s*([0-9٠-٩]{1,3})\s*[﴾﴿]|\(\s*([0-9٠-٩]{1,3})\s*\)/g, (m, a, b) => '<span class="vm">' + String(a || b).replace(/[0-9]/g, x => AD[x]) + '</span>');
 const num = n => lang === 'ar' ? Number(n).toLocaleString('ar-EG') : String(n);
 function applyLang() {
   const h = document.documentElement; h.lang = lang; h.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -709,7 +727,7 @@ function render() {
     <button class="card" data-i="${i}">
       <div class="meta"><span>${t('of', num(d.num), num(V.total))}${d.mine ? ` · <span class="edit" data-edit="${esc(d.id)}">${t('edit')}</span>` : ''}</span>${d.times > 1 ? `<span class="count" data-c="${i}">${num(l)}×</span>` : ''}</div>
       ${d.note ? (lang === 'ar' && d.noteAr ? `<p class="how" dir="rtl">${esc(d.noteAr)}</p>` : `<p class="how" dir="ltr">${esc(d.note)}</p>`) : ''}
-      ${d.ar ? `<p class="ar${d.center ? ' mid' : ''}">${esc(d.ar)}</p>` : ''}
+      ${d.ar ? `<p class="ar${d.center ? ' mid' : ''}">${ayah(esc(d.ar))}</p>` : ''}
       ${showTr && d.tr ? `<p class="tr" dir="ltr">${esc(d.tr)}</p>` : ''}
       ${d.en && (showEn || !d.ar) ? `<p class="en${d.ar ? '' : ' solo'}" dir="auto">${esc(lang === 'ar' && d.enAr ? d.enAr : d.en)}</p>` : ''}
       ${showRef && d.ref ? `<p class="ref" dir="ltr">${esc(d.ref)}</p>` : ''}
