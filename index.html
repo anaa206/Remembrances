@@ -80,7 +80,7 @@ body.has-bg .tabs button:not([aria-pressed=true]){background:rgba(0,0,0,.18);-we
 </style>
 <div id="bg"></div>
 <style>
-header{max-width:640px;margin:0 auto;padding:24px 16px 8px;color:var(--on);position:relative}
+header{max-width:640px;margin:0 auto;padding:24px 16px 0;color:var(--on);position:relative}
 #gear{position:absolute;top:22px;inset-inline-end:12px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--on);display:grid;place-items:center;opacity:.85;transition:opacity .3s,transform .6s cubic-bezier(.22,1,.36,1)}
 #gear:active{transform:rotate(40deg)}
 #gear svg{width:24px;height:24px}
@@ -106,10 +106,13 @@ html[dir=rtl] .sw[aria-checked=true]::after{transform:translateX(-20px)}
 @font-face{font-family:"Royalty Free";src:url("RoyaltyFree.ttf") format("truetype");font-display:swap}
 h1{font-family:"Royalty Free",Outfit,cursive;font-size:clamp(30px,9.4vw,52px);line-height:1.35;margin:0 0 2px;font-weight:400;padding-inline-end:44px;white-space:nowrap}
 html[lang=ar] h1{font-family:"Aref Ruqaa",Amiri,serif;font-weight:700;line-height:1.5}
-.tabs{display:flex;gap:8px;margin:18px 0 14px}
+.tabs{display:flex;gap:8px;margin:18px 0 0}
 .tabs button{flex:1;min-height:44px;border-radius:999px;border:1.5px solid rgba(255,250,242,.4);background:transparent;color:var(--on);font-weight:500}
 .tabs button[aria-pressed=true]{background:var(--on);color:#0f4c5c;border-color:var(--on)}
 .bar{height:8px;border-radius:8px;background:rgba(255,250,242,.2);overflow:hidden}
+#barBtn{display:block;width:100%;padding:20px 0;margin:0;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#barBtn .bar{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+#barBtn.pulse .bar{transform:scaleY(1.6)}
 #fill{height:100%;width:0;background:var(--acc);border-radius:8px;transition:width .9s cubic-bezier(.22,1,.36,1)}
 </style>
 <header>
@@ -120,11 +123,11 @@ html[lang=ar] h1{font-family:"Aref Ruqaa",Amiri,serif;font-weight:700;line-heigh
     <button id="t-evening" aria-pressed="false" data-t="tEvening">Evening</button>
     <button id="t-sleep" aria-pressed="false" data-t="tSleep">Sleep</button>
   </div>
-  <div class="bar"><div id="fill"></div></div>
+  <button id="barBtn" aria-label="Bring back the last closed dua" data-ta="bringBack"><div class="bar"><div id="fill"></div></div></button>
 </header>
 
 <style>
-main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
+main{max-width:640px;margin:0 auto;padding:0 16px 120px}
 .card{display:block;width:100%;text-align:start;background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:20px 18px 16px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.15);overflow:hidden;position:relative;transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s cubic-bezier(.22,1,.36,1);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .card:active{transform:scale(.985);box-shadow:0 3px 12px rgba(0,0,0,.12);transition-duration:.18s}
 .card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--acc);opacity:0;pointer-events:none;transition:opacity .9s cubic-bezier(.22,1,.36,1)}
@@ -264,12 +267,13 @@ body.has-bg .addDua{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px)
 .edErr{color:#c4473a;font-size:14px;min-height:0;margin:4px 0 0}
 /* Landscape phones: same app, just a more compact header and taller sheets */
 @media (orientation:landscape) and (max-height:540px){
-  header{padding-top:8px;padding-bottom:2px}
+  header{padding-top:8px;padding-bottom:0}
   h1{font-size:34px;line-height:1.3}
   #gear{top:6px}
-  .tabs{margin:6px 0 10px}
+  .tabs{margin:6px 0 0}
+  #barBtn{padding:12px 0}
   .tabs button{min-height:38px}
-  main{padding-top:12px}
+  main{padding-top:0}
   #sheet,#ed,#pk{max-height:calc(100dvh - 12px)}
   .bgs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 }
@@ -689,6 +693,8 @@ for (const k in DUAS) if (!state.left[k] || state.left[k].length !== DUAS[k].len
 const hr = new Date().getHours();
 let tab = (hr >= 21 || hr < 3) ? 'sleep' : hr >= 15 ? 'evening' : 'morning';
 let history = [];
+if (!state.closed) state.closed = {};
+const closedOf = k => state.closed[k] || (state.closed[k] = []);
 const save = () => { try { localStorage.setItem('duaState', JSON.stringify(state)); } catch(e) {} };
 
 // ===== App language (menus and titles only; the duas themselves don't change) =====
@@ -696,7 +702,7 @@ const T = {
   tMorning: ['Morning', 'الصباح'], tEvening: ['Evening', 'المساء'], tSleep: ['Sleep', 'النوم'],
   titleMorning: ['Morning Remembrance', 'أذكار الصباح'], titleEvening: ['Evening Remembrance', 'أذكار المساء'], titleSleep: ['Before Sleep', 'أذكار النوم'],
   allDone: ['All done', 'تمّت بحمد الله'], doneMsg: ['May Allah accept from you.', 'تقبّل الله منك.'], again: ['Start this list again', 'ابدأ القائمة من جديد'],
-  settings: ['Settings', 'الإعدادات'], done: ['Done', 'تم'], top: ['Back to top', 'العودة إلى الأعلى'],
+  settings: ['Settings', 'الإعدادات'], done: ['Done', 'تم'], top: ['Back to top', 'العودة إلى الأعلى'], bringBack: ['Bring back the last closed dua', 'إعادة آخر ذكر مغلق'], nothingBack: ['No closed duas to bring back', 'لا توجد أذكار مغلقة لإعادتها'], broughtBack: ['Brought back', 'أُعيد'],
   language: ['Language', 'اللغة'], langDesc: ["For menus and titles. The duas don't change.", 'للقوائم والعناوين، ولا تتغيّر الأذكار.'],
   showTr: ['Show transliteration', 'إظهار النطق بالحروف اللاتينية'], trDesc: ['Arabic written in English letters, under each dua', 'الذكر مكتوبًا بالحروف الإنجليزية تحت كل ذكر'],
   showEn: ['Show translation', 'إظهار الترجمة'], enDesc: ['English meaning under each dua', 'المعنى بالإنجليزية تحت كل ذكر'],
@@ -802,7 +808,7 @@ $('list').addEventListener('click', e => {
     clearTimeout(rlT);
     state.left[tab] = fresh(tab);
     for (const m of mine) if (m.lists.includes(tab)) delete state.mine[m.id];
-    history = history.filter(h => h.tab !== tab); save();
+    history = history.filter(h => h.tab !== tab); state.closed[tab] = []; save();
     scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
     setTimeout(() => switchTo(tab), 250);
     return;
@@ -821,6 +827,7 @@ $('list').addEventListener('click', e => {
     c.classList.add('tick');
     setTimeout(() => { c.textContent = num(l) + '×'; c.classList.remove('tick'); }, 180);
   } else {
+    closedOf(tab).push(V[i].mine ? { id: V[i].id } : { i });
     leave(card);
     toast(t('doneToast', num(V[i].num), num(V.total)));
     // fade the heading too once its last card is done
@@ -865,13 +872,33 @@ $('undo').addEventListener('click', () => {
   const h = history.pop(); if (!h) return;
   if (h.id) { const m = mine.find(x => x.id === h.id); if (!m) return; state.mine[h.id] = (state.mine[h.id] ?? m.times) + 1; }
   else state.left[h.tab][h.i]++;
+  { const c = closedOf(h.tab), x = c[c.length - 1]; if (x && (h.id ? x.id === h.id : x.i === h.i)) c.pop(); }
   save();
   $('toast').classList.remove('show');
   const idx = () => { const V = view(); return h.id ? V.findIndex(d => d.mine && d.id === h.id) : h.i; };
   if (h.tab !== tab) { switchTo(h.tab); return; }
   render(); fadeIn($('list').querySelector(`[data-i="${idx()}"]`));
 });
-$('again').addEventListener('click', () => { state.left[tab] = fresh(tab); save(); window.scrollTo({top:0,behavior:'smooth'}); switchTo(tab); });
+$('again').addEventListener('click', () => { state.left[tab] = fresh(tab); state.closed[tab] = []; save(); window.scrollTo({top:0,behavior:'smooth'}); switchTo(tab); });
+// Tap the progress bar to bring back the most recently closed card (again for the one before it, and so on)
+$('barBtn').addEventListener('click', () => {
+  const b = $('barBtn'); b.classList.add('pulse'); setTimeout(() => b.classList.remove('pulse'), 250);
+  const c = closedOf(tab), V = view();
+  let x, idx = -1;
+  while ((x = c.pop())) {
+    idx = x.id ? V.findIndex(d => d.mine && d.id === x.id) : x.i;
+    if (idx >= 0 && V[idx] && !V[idx].h && getL(V, idx) === 0) break;
+    idx = -1;
+  }
+  if (idx < 0) { save(); toast(t('nothingBack'), true); return; }
+  setL(V, idx, 1);
+  for (let k = history.length - 1; k >= 0; k--) { const h = history[k]; if (h.tab === tab && (x.id ? h.id === x.id : h.i === x.i)) { history.splice(k, 1); break; } }
+  save(); tapBuzz(false);
+  $('toast').classList.remove('show');
+  render();
+  const el = $('list').querySelector(`[data-i="${idx}"]`);
+  if (el) { const r = el.getBoundingClientRect(); if (r.top < 80 || r.bottom > innerHeight) el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' }); fadeIn(el); }
+});
 $('t-morning').addEventListener('click', () => { if (tab !== 'morning') switchTo('morning'); });
 $('t-evening').addEventListener('click', () => { if (tab !== 'evening') switchTo('evening'); });
 $('t-sleep').addEventListener('click', () => { if (tab !== 'sleep') switchTo('sleep'); });
